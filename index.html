@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AmalG Portfolio</title>
+  <meta name="description" content="Low-level systems engineering portfolio. Deterministic compilation, zero-framework code, and production-grade architecture builds.">
+  <style>
+    /* ============================================================
+       DESIGN TOKENS
+       ============================================================ */
+    :root {
+      /* Canvas */
+      --bg-primary:    #FFFFFF;
+      --bg-secondary:  #FAFAFA;
+      --fg-primary:    #111111;
+      --fg-secondary:  #555555;
+      --fg-muted:      #999999;
+      --border-subtle: #E0E0E0;
+      --border-hard:   #111111;
+
+      /* CMYK Color Matrix */
+      --cyan:    #00FFFF;
+      --magenta: #FF00FF;
+      --yellow:  #FFFF00;
+      --key:     #111111;
+
+      /* Toned variants for legibility on white */
+      --cyan-text:    #0097A7;
+      --magenta-text: #AD1457;
+      --yellow-text:  #F9A825;
+
+      /* Typography */
+      --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+      --lh:        1.6;
+
+      /* Spacing Scale */
+      --sp-xs:  0.25rem;
+      --sp-sm:  0.5rem;
+      --sp-md:  1rem;
+      --sp-lg:  1.5rem;
+      --sp-xl:  2.5rem;
+      --sp-2xl: 4rem;
+
+      /* Layout */
+      --max-width: 720px;
+    }
+
+    /* ============================================================
+       RESET & BASE
+       ============================================================ */
+    *, *::before, *::after {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html {
+      font-size: 16px;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      text-rendering: optimizeLegibility;
+    }
+
+    body {
+      font-family: var(--font-mono);
+      line-height: var(--lh);
+      color: var(--fg-primary);
+      background-color: var(--bg-primary);
+      min-height: 100vh;
+    }
+
+    /* ============================================================
+       CANVAS FRAMEWORK TEXTURE
+       ============================================================ */
+    .page-frame {
+      background-color: var(--bg-secondary);
+      min-height: 100vh;
+      padding: var(--sp-xl) var(--sp-lg);
+    }
+
+    .page-inner {
+      max-width: var(--max-width);
+      margin: 0 auto;
+      background-color: var(--bg-primary);
+      border: 1px solid var(--border-subtle);
+      padding: var(--sp-2xl) var(--sp-xl);
+      position: relative;
+    }
+
+    /* ============================================================
+       PRINT CALIBRATION STRIP — Top-Right
+       ============================================================ */
+    .calibration-strip {
+      position: absolute;
+      top: 0;
+      right: 0;
+      display: flex;
+      flex-direction: row;
+    }
+
+    .cal-block {
+      width: 28px;
+      height: 10px;
+    }
+
+    .cal-c { background-color: var(--cyan); }
+    .cal-m { background-color: var(--magenta); }
+    .cal-y { background-color: var(--yellow); }
+    .cal-k { background-color: var(--key); }
+
+    /* ============================================================
+       HEADER
+       ============================================================ */
+    .site-header {
+      margin-bottom: var(--sp-2xl);
+      border-bottom: 2px solid var(--border-hard);
+      padding-bottom: var(--sp-lg);
+    }
+
+    .site-title {
+      font-size: 0.7rem;
+      font-weight: 400;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--fg-muted);
+      margin-bottom: var(--sp-xs);
+    }
+
+    .site-name {
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--fg-primary);
+    }
+
+    /* ============================================================
+       SECTION LABELS
+       ============================================================ */
+    .section-label {
+      font-size: 0.65rem;
+      font-weight: 700;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--fg-muted);
+      margin-bottom: var(--sp-md);
+      display: flex;
+      align-items: center;
+      gap: var(--sp-sm);
+    }
+
+    .section-label::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background-color: var(--border-subtle);
+    }
+
+    /* ============================================================
+       EXECUTION PROFILE
+       ============================================================ */
+    .execution-profile {
+      margin-bottom: var(--sp-2xl);
+    }
+
+    .profile-text {
+      font-size: 0.85rem;
+      color: var(--fg-secondary);
+      max-width: 60ch;
+    }
+
+    .profile-text strong {
+      color: var(--fg-primary);
+      font-weight: 600;
+    }
+
+    /* ============================================================
+       PRODUCTION BUILDS — Vertical Loop
+       ============================================================ */
+    .builds-section {
+      margin-bottom: var(--sp-2xl);
+    }
+
+    .build-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: var(--sp-xl);
+    }
+
+    .build-item {
+      padding-left: var(--sp-lg);
+      border-left: 3px solid var(--border-subtle);
+      transition: border-color 0.2s ease;
+    }
+
+    .build-item:hover {
+      border-left-color: var(--fg-primary);
+    }
+
+    /* Color-coded build items */
+    .build-item.p-cyan    { border-left-color: var(--cyan); }
+    .build-item.p-magenta { border-left-color: var(--magenta); }
+    .build-item.p-yellow  { border-left-color: var(--yellow); }
+
+    .build-item.p-cyan:hover    { border-left-color: var(--cyan-text); }
+    .build-item.p-magenta:hover { border-left-color: var(--magenta-text); }
+    .build-item.p-yellow:hover  { border-left-color: var(--yellow-text); }
+
+    .build-header {
+      display: flex;
+      align-items: baseline;
+      gap: var(--sp-sm);
+      margin-bottom: var(--sp-xs);
+      flex-wrap: wrap;
+    }
+
+    .build-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--fg-primary);
+    }
+
+    .build-lang {
+      font-size: 0.65rem;
+      font-weight: 400;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--fg-muted);
+      border: 1px solid var(--border-subtle);
+      padding: 0.1em 0.5em;
+      border-radius: 2px;
+    }
+
+    .build-desc {
+      font-size: 0.8rem;
+      color: var(--fg-secondary);
+      max-width: 55ch;
+    }
+
+    .build-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--sp-sm);
+      margin-top: var(--sp-sm);
+    }
+
+    .build-tag {
+      font-size: 0.6rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--fg-muted);
+      background-color: var(--bg-secondary);
+      padding: 0.15em 0.6em;
+      border-radius: 1px;
+    }
+
+    /* ============================================================
+       NESTED SUB-ITEM — Direct Integration Proof
+       ============================================================ */
+    .build-sub {
+      margin-top: var(--sp-md);
+      padding: var(--sp-md) var(--sp-lg);
+      border-left: 2px solid var(--magenta);
+      opacity: 0.55;
+      transition: opacity 0.25s ease;
+    }
+
+    .build-sub:hover {
+      opacity: 0.85;
+    }
+
+    .sub-label {
+      font-size: 0.55rem;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--magenta-text);
+      margin-bottom: var(--sp-xs);
+    }
+
+    .sub-title {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--fg-primary);
+      margin-bottom: var(--sp-xs);
+    }
+
+    .sub-desc {
+      font-size: 0.75rem;
+      color: var(--fg-secondary);
+    }
+
+    /* ============================================================
+       CMYK LINK HIGHLIGHTS
+       ============================================================ */
+    a {
+      color: var(--fg-primary);
+      text-decoration: none;
+      position: relative;
+      display: inline-block;
+    }
+
+    a::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      bottom: -1px;
+      width: 100%;
+      height: 2px;
+      background-color: var(--border-subtle);
+      transition: background-color 0.2s ease, height 0.2s ease;
+    }
+
+    .p-cyan a::after,
+    a.link-cyan::after {
+      background-color: var(--cyan);
+    }
+
+    .p-cyan a:hover::after,
+    a.link-cyan:hover::after {
+      background-color: var(--cyan-text);
+      height: 3px;
+    }
+
+    .p-magenta a::after,
+    a.link-magenta::after {
+      background-color: var(--magenta);
+    }
+
+    .p-magenta a:hover::after,
+    a.link-magenta:hover::after {
+      background-color: var(--magenta-text);
+      height: 3px;
+    }
+
+    .p-yellow a::after,
+    a.link-yellow::after {
+      background-color: var(--yellow);
+    }
+
+    .p-yellow a:hover::after,
+    a.link-yellow:hover::after {
+      background-color: var(--yellow-text);
+      height: 3px;
+    }
+
+    /* ============================================================
+       NETWORK ACCESS — Footer
+       ============================================================ */
+    .network-footer {
+      border-top: 2px solid var(--border-hard);
+      padding-top: var(--sp-lg);
+      margin-top: var(--sp-2xl);
+    }
+
+    .network-links {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: var(--sp-sm);
+    }
+
+    .network-link {
+      display: flex;
+      align-items: baseline;
+      gap: var(--sp-sm);
+      font-size: 0.8rem;
+    }
+
+    .net-protocol {
+      font-size: 0.6rem;
+      color: var(--fg-muted);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      min-width: 5ch;
+      flex-shrink: 0;
+    }
+
+    .network-link a {
+      color: var(--fg-primary);
+      font-weight: 500;
+    }
+
+    .network-link a::after {
+      background-color: var(--border-subtle);
+    }
+
+    .network-link a:hover::after {
+      background-color: var(--fg-primary);
+      height: 3px;
+    }
+
+    /* ============================================================
+       PRINT FOOTER MARK
+       ============================================================ */
+    .print-mark {
+      margin-top: var(--sp-2xl);
+      text-align: right;
+      font-size: 0.55rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--fg-muted);
+      opacity: 0.4;
+    }
+
+    /* ============================================================
+       RESPONSIVE — Collapse Cleanly
+       ============================================================ */
+    @media (max-width: 640px) {
+      .page-frame {
+        padding: var(--sp-md) var(--sp-sm);
+      }
+
+      .page-inner {
+        padding: var(--sp-xl) var(--sp-lg);
+      }
+
+      .site-name {
+        font-size: 1.1rem;
+      }
+
+      .build-header {
+        flex-direction: column;
+        gap: var(--sp-xs);
+      }
+
+      .build-tags {
+        gap: var(--sp-xs);
+      }
+
+      .calibration-strip {
+        position: relative;
+        top: auto;
+        right: auto;
+        margin-bottom: var(--sp-md);
+      }
+
+      .cal-block {
+        flex: 1;
+        height: 6px;
+      }
+    }
+
+    @media (max-width: 420px) {
+      :root {
+        font-size: 14px;
+      }
+
+      .page-frame {
+        padding: var(--sp-sm) var(--sp-xs);
+      }
+
+      .page-inner {
+        padding: var(--sp-lg) var(--sp-md);
+        border: none;
+      }
+
+      .build-sub {
+        padding-left: var(--sp-md);
+      }
+
+      .network-link {
+        flex-direction: column;
+        gap: 0.15rem;
+      }
+    }
+
+    /* ============================================================
+       PRINT STYLES
+       ============================================================ */
+    @media print {
+      .page-frame {
+        padding: 0;
+        background: none;
+      }
+
+      .page-inner {
+        border: none;
+        padding: 0;
+        max-width: 100%;
+      }
+
+      .build-item {
+        break-inside: avoid;
+      }
+
+      .build-sub {
+        opacity: 1;
+      }
+
+      a::after {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-frame">
+    <main class="page-inner" id="portfolio-main">
+
+      <!-- Print Calibration Strip -->
+      <div class="calibration-strip" aria-hidden="true">
+        <div class="cal-block cal-c" title="Cyan"></div>
+        <div class="cal-block cal-m" title="Magenta"></div>
+        <div class="cal-block cal-y" title="Yellow"></div>
+        <div class="cal-block cal-k" title="Key (Black)"></div>
+      </div>
+
+      <!-- Header -->
+      <header class="site-header" id="site-header">
+        <p class="site-title">Systems & Low-Level Engineer</p>
+        <h1 class="site-name">Amal G Joseph</h1>
+      </header>
+
+      <!-- Execution Profile -->
+      <section class="execution-profile" id="execution-profile" aria-label="Execution Profile">
+        <div class="section-label" aria-hidden="true">Profile</div>
+        <p class="profile-text">
+          Focus area: <strong>low-level performance engineering</strong>,
+          <strong>deterministic compilation pipelines</strong>, and
+          <strong>zero-framework architecture</strong>. All production code targets
+          explicit memory control, minimal abstraction overhead, and verifiable
+          build outputs. No runtime dependencies unless justified by measured
+          constraint.
+        </p>
+      </section>
+
+      <!-- Production Builds -->
+      <section class="builds-section" id="production-builds" aria-label="Production Builds">
+        <div class="section-label">Production Builds</div>
+
+        <ul class="build-list">
+
+          <!-- Project 1 — B+Tree Database Engine -->
+          <li class="build-item p-cyan" id="project-bplustree-db">
+            <div class="build-header">
+              <span class="build-title">B+Tree Database Engine</span>
+              <span class="build-lang">C</span>
+            </div>
+            <p class="build-desc">
+              Multi-table database engine with B+Tree indexing, a disk-backed
+              pager, write-ahead logging, and a SQL-like CLI — built from
+              scratch with zero dependencies.
+            </p>
+            <div class="build-tags">
+              <span class="build-tag">B+Tree Index</span>
+              <span class="build-tag">Disk Pager</span>
+              <span class="build-tag">Write-Ahead Log</span>
+              <span class="build-tag">SQL Parser</span>
+            </div>
+          </li>
+
+          <!-- Project 2 — C23 Game Engine -->
+          <li class="build-item p-magenta" id="project-game-engine">
+            <div class="build-header">
+              <span class="build-title">C23 Game Engine</span>
+              <span class="build-lang">C</span>
+            </div>
+            <p class="build-desc">
+              Modular 2D engine with a Vulkan renderer, custom ECS, Lua 5.4
+              scripting, and a Dear ImGui editor workspace — targeting
+              native and WebAssembly.
+            </p>
+            <div class="build-tags">
+              <span class="build-tag">Vulkan Pipeline</span>
+              <span class="build-tag">ECS Architecture</span>
+              <span class="build-tag">Lua Scripting</span>
+              <span class="build-tag">ImGui Editor</span>
+            </div>
+
+            <!-- Nested Sub-Item: Direct Integration Proof -->
+            <div class="build-sub" id="project-platformer-proof">
+              <p class="sub-label">Direct Integration Proof</p>
+              <p class="sub-title">2D Pixel-Art Platformer</p>
+              <p class="sub-desc">
+                Shipped title running on the custom engine. Validates the ECS
+                pipeline, sprite-batch renderer, tile collision resolver, and
+                input state machine under real frame-budget constraints.
+              </p>
+            </div>
+          </li>
+
+          <!-- Project 3 — Project Neo-Breakout -->
+          <li class="build-item p-yellow" id="project-neo-breakout">
+            <div class="build-header">
+              <span class="build-title">Project Neo-Breakout</span>
+              <span class="build-lang">C#</span>
+            </div>
+            <p class="build-desc">
+              Arcade game jam system build — a modernized breakout variant with
+              procedural level generation, particle-driven hit feedback, and a
+              scoring pipeline wired through an event bus. Built under jam
+              time-constraint with zero post-jam dependency additions.
+            </p>
+            <div class="build-tags">
+              <span class="build-tag">Game Jam</span>
+              <span class="build-tag">Procedural Levels</span>
+              <span class="build-tag">Event Bus</span>
+              <span class="build-tag">Arcade System</span>
+            </div>
+          </li>
+
+        </ul>
+      </section>
+
+      <!-- Network Access -->
+      <footer class="network-footer" id="network-access" aria-label="Network Access">
+        <div class="section-label">Network Access</div>
+        <ul class="network-links">
+          <li class="network-link">
+            <span class="net-protocol">git</span>
+            <a href="https://github.com/Amalg016" id="link-github">github.com</a>
+          </li>
+          <li class="network-link">
+            <span class="net-protocol">https</span>
+            <a href="https://www.linkedin.com/in/amal-g-joseph-88a500216/" id="link-linkedin">linkedin.com</a>
+          </li>
+          <li class="network-link">
+            <span class="net-protocol">smtp</span>
+            <a href="mailto:amalgjoseph1@gmail.com" id="link-email">contact@example.com</a>
+          </li>
+        </ul>
+      </footer>
+
+      <!-- Print Registration Mark -->
+      <p class="print-mark" aria-hidden="true">CMYK Rev. 01 — Process Build</p>
+
+    </main>
+  </div>
+</body>
+</html>
